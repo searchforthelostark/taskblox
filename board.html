@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TaskBlox Board</title>
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap');
+
+  body {
+    margin: 0;
+    background: #fafafa;
+    font-family: Roboto, sans-serif;
+  }
+
+  .taskblox-wrapper {
+    width: 900px;
+    margin: 0 auto;
+    padding-bottom: 40px;
+  }
+
+  .summary-row {
+    position: sticky;
+    top: 0;
+    background: #262626;
+    color: white;
+    padding: 12px 20px;
+    font-weight: bold;
+    z-index: 100;
+    display: flex;
+    gap: 40px;
+  }
+
+  .board {
+    padding: 20px;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  .month-header {
+    font-size: 20px;
+    font-weight: bold;
+    background: #F7D8E8;
+    padding: 10px;
+    border-radius: 4px;
+    margin-bottom: 10px;
+    width: 100%;
+    text-align: center;
+  }
+
+  .week-row {
+    display: flex;
+    gap: 20px;
+  }
+
+  .week, .parking-lot {
+    background: white;
+    width: 250px;
+    padding: 10px;
+    border-radius: 4px;
+    min-height: 200px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    vertical-align: top;
+  }
+
+  .parking-lot {
+    background: #F2F2F2;
+    width: 100%;
+    margin-top: 30px;
+  }
+
+  .week-title {
+    text-align: center;
+    font-weight: bold;
+    margin-bottom: 10px;
+  }
+
+  .task {
+    background: white;
+    padding: 10px;
+    border-radius: 4px;
+    cursor: grab;
+    transition: box-shadow 0.15s ease, transform 0.15s ease;
+  }
+
+  .task.completed {
+    background: #D8F5D2;
+    color: #2E7D32;
+  }
+
+  .task.paused {
+    background: #E0E0E0;
+    color: #777;
+  }
+
+  .dragging {
+    opacity: 0.7;
+    transform: translateY(-4px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  }
+
+  .slot {
+    height: 40px;
+    border-radius: 4px;
+    background: rgba(0,150,255,0.15);
+    box-shadow: 0 0 8px rgba(0,150,255,0.25);
+    margin: 5px 0;
+  }
+</style>
+</head>
+
+<body>
+<div class="taskblox-wrapper">
+  <div class="summary-row">
+    <span id="openCount">OPEN = 0</span>
+    <span id="closedCount">CLOSED = 0</span>
+    <span id="unassignedCount">UNASSIGNED = 0</span>
+  </div>
+
+  <div class="board">
+    <div class="month-header">MARCH 2026</div>
+
+    <div class="week-row">
+      <div class="week">
+        <div class="week-title">Mar 1–7</div>
+        <div class="task">Task A</div>
+        <div class="task completed">Task B</div>
+      </div>
+
+      <div class="week">
+        <div class="week-title">Mar 8–14</div>
+        <div class="task">Task C</div>
+      </div>
+
+      <div class="week">
+        <div class="week-title">Mar 15–21</div>
+      </div>
+    </div>
+
+    <div class="parking-lot">
+      <div class="task paused">Paused Task 1</div>
+      <div class="task paused">Paused Task 2</div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  let dragged = null;
+  let placeholder = document.createElement("div");
+  placeholder.className = "slot";
+
+  function updateCounts() {
+    let open = document.querySelectorAll(".task:not(.completed):not(.paused)").length;
+    let closed = document.querySelectorAll(".task.completed").length;
+    let unassigned = document.querySelectorAll(".task.paused").length;
+
+    document.getElementById("openCount").textContent = "OPEN = " + open;
+    document.getElementById("closedCount").textContent = "CLOSED = " + closed;
+    document.getElementById("unassignedCount").textContent = "UNASSIGNED = " + unassigned;
+  }
+
+  updateCounts();
+
+  document.querySelectorAll(".task").forEach(task => {
+    task.addEventListener("mousedown", function () {
+      dragged = task;
+      dragged.classList.add("dragging");
+
+      document.addEventListener("mousemove", onMove);
+      document.addEventListener("mouseup", onUp);
+    });
+  });
+
+  function onMove(e) {
+    if (!dragged) return;
+
+    let target = document.elementFromPoint(e.clientX, e.clientY);
+    if (!target) return;
+
+    let container = target.closest(".week, .parking-lot");
+    if (!container) return;
+
+    let tasks = [...container.querySelectorAll(".task:not(.dragging)")];
+
+    let inserted = false;
+    for (let t of tasks) {
+      let rect = t.getBoundingClientRect();
+      if (e.clientY < rect.top + rect.height / 2) {
+        container.insertBefore(placeholder, t);
+        inserted = true;
+        break;
+      }
+    }
+
+    if (!inserted) container.appendChild(placeholder);
+  }
+
+  function onUp() {
+    if (!dragged) return;
+
+    placeholder.replaceWith(dragged);
+    dragged.classList.remove("dragging");
+    dragged = null;
+
+    document.removeEventListener("mousemove", onMove);
+    document.removeEventListener("mouseup", onUp);
+
+    updateCounts();
+  }
+});
+</script>
+</body>
+</html>
